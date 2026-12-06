@@ -6,6 +6,7 @@ import (
 	"errors"
 	"file-upload-service/bootstrap"
 	"file-upload-service/internal/health"
+	"file-upload-service/internal/ocr"
 	"file-upload-service/internal/queue"
 	"file-upload-service/internal/repository"
 	"file-upload-service/internal/scanner"
@@ -95,6 +96,25 @@ func main() {
 	}
 	defer thumbConsumer.Close()
 	go thumbConsumer.Start(consumerCtx)
+
+	// --- Initialize OCR Worker ---
+	ocrExtractor := ocr.NewOCRServerExtractor(app.Env.OCRServerEndpoint, 60*time.Second)
+	ocrWorker := worker.NewOCRWorker(
+		fileStorage, fileRepo, ocrExtractor, kafkaProducer,
+		app.Env.KafkaTopicOCRDone,
+	)
+	ocrConsumer, err := queue.NewKafkaConsumer(
+		app.Env.KafkaBrokers,
+		app.Env.KafkaGroupOCR,
+		[]string{app.Env.KafkaTopicFileUploaded},
+		ocrWorker.ProcessEvent,
+	)
+	if err != nil {
+		log.Fatalf("failed to create OCR consumer: %v", err)
+	}
+	defer ocrConsumer.Close()
+	go ocrConsumer.Start(consumerCtx)
+
 	// Register routes
 	fileHandler := handler.NewFileHandler(fileSvc)
 	fileHandler.RegisterRouters(mux)

@@ -34,4 +34,5 @@ type File struct {
 	UpdatedAt    time.Time  `bun:"updated_at,notnull"    json:"updated_at"`
 	DeletedAt    *time.Time `bun:"deleted_at,soft_delete" json:"-"`
 	ThumbnailKey string `bun:"thumbnail_key" json:"thumbnail_key,omitempty"`
+	OcrText      string `bun:"ocr_text"      json:"ocr_text,omitempty"`
 }

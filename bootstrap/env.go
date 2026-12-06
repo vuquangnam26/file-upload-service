@@ -47,6 +47,11 @@ type Env struct {
 	KafkaTopicThumbnailDone string `mapstructure:"KAFKA_TOPIC_THUMBNAIL_DONE"`
 	ThumbnailWidth          int    `mapstructure:"THUMBNAIL_WIDTH"`
 	ThumbnailHeight         int    `mapstructure:"THUMBNAIL_HEIGHT"`
+
+	// OCR Worker
+	OCRServerEndpoint string `mapstructure:"OCR_SERVER_ENDPOINT"`
+	KafkaGroupOCR     string `mapstructure:"KAFKA_GROUP_OCR"`
+	KafkaTopicOCRDone string `mapstructure:"KAFKA_TOPIC_OCR_DONE"`
 }
 
 func NewEnv() *Env {
@@ -74,6 +79,9 @@ func NewEnv() *Env {
 	viper.SetDefault("KAFKA_TOPIC_THUMBNAIL_DONE", "file.thumbnail.done")
 	viper.SetDefault("THUMBNAIL_WIDTH", 300)
 	viper.SetDefault("THUMBNAIL_HEIGHT", 300)
+	viper.SetDefault("OCR_SERVER_ENDPOINT", "http://localhost:8082")
+	viper.SetDefault("KAFKA_GROUP_OCR", "ocr-worker")
+	viper.SetDefault("KAFKA_TOPIC_OCR_DONE", "file.ocr.done")
 	// 4. Read .env file if available (does not crash if missing, supports Docker/K8s deployment)
 	if err := viper.ReadInConfig(); err != nil {
 		log.Printf("[INFO] No .env file found, using system environment variables: %v", err)

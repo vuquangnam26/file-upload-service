@@ -1,0 +1,1 @@
+ALTER TABLE files ADD COLUMN ocr_text TEXT;

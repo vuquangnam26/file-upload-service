@@ -74,3 +74,16 @@ func (r *postgresFileRepository) UpdateThumbnailKey(ctx context.Context, id uuid
 	}
 	return nil
 }
+
+func (r *postgresFileRepository) UpdateOCRText(ctx context.Context, id uuid.UUID, ocrText string) error {
+	_, err := r.db.NewUpdate().
+		TableExpr("files").
+		Set("ocr_text = ?", ocrText).
+		Set("updated_at = ?", time.Now()).
+		Where("id = ?", id).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("repository.UpdateOCRText: %w", err)
+	}
+	return nil
+}

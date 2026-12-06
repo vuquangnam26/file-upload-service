@@ -23,7 +23,13 @@ type FileScannedEvent struct {
 	Timestamp time.Time  `json:"timestamp"`
 }
 type FileThumbnailDoneEvent struct {
-    FileID       uuid.UUID `json:"file_id"`
-    ThumbnailKey string    `json:"thumbnail_key"`
-    Timestamp    time.Time `json:"timestamp"`
+	FileID       uuid.UUID `json:"file_id"`
+	ThumbnailKey string    `json:"thumbnail_key"`
+	Timestamp    time.Time `json:"timestamp"`
+}
+
+type FileOcrDoneEvent struct {
+	FileID    uuid.UUID `json:"file_id"`
+	OcrText   string    `json:"ocr_text"`
+	Timestamp time.Time `json:"timestamp"`
 }

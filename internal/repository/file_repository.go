@@ -13,4 +13,5 @@ type FileRepository interface {
 	UpdateStatus(ctx context.Context, id uuid.UUID, status domain.FileStatus) error
 	SoftDelete(ctx context.Context, id uuid.UUID) error
 	UpdateThumbnailKey(ctx context.Context, id uuid.UUID, thumbnailKey string) error
+	UpdateOCRText(ctx context.Context, id uuid.UUID, ocrText string) error
 }
