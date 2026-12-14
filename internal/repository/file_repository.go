@@ -14,4 +14,5 @@ type FileRepository interface {
 	SoftDelete(ctx context.Context, id uuid.UUID) error
 	UpdateThumbnailKey(ctx context.Context, id uuid.UUID, thumbnailKey string) error
 	UpdateOCRText(ctx context.Context, id uuid.UUID, ocrText string) error
+	UpdatePreviewKey(ctx context.Context, id uuid.UUID, previewKey string) error
 }

@@ -33,3 +33,9 @@ type FileOcrDoneEvent struct {
 	OcrText   string    `json:"ocr_text"`
 	Timestamp time.Time `json:"timestamp"`
 }
+
+type FilePreviewDoneEvent struct {
+	FileID     uuid.UUID `json:"file_id"`
+	PreviewKey string    `json:"preview_key"`
+	Timestamp  time.Time `json:"timestamp"`
+}

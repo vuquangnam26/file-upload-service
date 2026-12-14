@@ -11,6 +11,8 @@ RUN go build -o /usr/local/bin/file-upload-service ./cmd
 
 FROM alpine:latest
 
+RUN apk add --no-cache ffmpeg poppler-utils
+
 COPY --from=builder /usr/local/bin/file-upload-service /usr/local/bin/file-upload-service
 
 WORKDIR /app

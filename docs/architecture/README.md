@@ -146,6 +146,7 @@ Client ──GET {presignedURL}──► MinIO (direct download)
 | `GET` | `/api/v1/files/{id}/download` | Stream download | Sprint 3 ⏳ |
 | `GET` | `/api/v1/files/{id}/presigned-download` | Get presigned GET URL | Sprint 4 ⏳ |
 | `DELETE` | `/api/v1/files/{id}` | Delete file | Sprint 11 ⏳ |
+| `GET` | `/ws` | WebSocket real-time notifications | Sprint 10 ✅ |
 | `GET` | `/healthz` | Health check (PG + MinIO + Kafka) | Sprint 0 ✅ |
 
 ---
@@ -158,6 +159,7 @@ Client ──GET {presignedURL}──► MinIO (direct download)
 | `file.scanned` | Virus Scan Worker | File Upload API (update status) | `{fileID, status: clean/infected}` |
 | `file.thumbnail.done` | Thumbnail Worker | File Upload API (update metadata) | `{fileID, thumbnailKey}` |
 | `file.ocr.done` | OCR Worker | File Upload API (save OCR text) | `{fileID, text}` |
+| `file.preview.done` | Preview Worker | File Upload API (update preview key) | `{fileID, previewKey}` |
 
 ---
 
@@ -228,9 +230,9 @@ CREATE TABLE files (
 | **Sprint 5** | Kafka Integration | Producer (emit `file.uploaded`), Consumer framework |
 | **Sprint 6** | Virus Scan Worker | ClamAV consumer, update `status` in DB |
 | **Sprint 7** | Thumbnail Worker | `imaging`/`ffmpeg` consumer, upload thumbnail to MinIO |
-| **Sprint 8** | OCR Worker | Tesseract consumer, save extracted text to DB |
-| **Sprint 9** | Preview Worker | LibreOffice/ffmpeg consumer, generate preview, upload to MinIO |
-| **Sprint 10** | Notification Worker | SMTP email + gorilla/websocket push |
+| **Sprint 8** | OCR Worker | Tesseract consumer, save extracted text to DB ✅ |
+| **Sprint 9** | Preview Worker | Image (`imaging`) / PDF (`pdftoppm`) / Video (`ffmpeg`) preview consumer, upload to MinIO ✅ |
+| **Sprint 10** | Notification Worker | SMTP email (MailHog) + `gorilla/websocket` push (`GET /ws`) ✅ |
 | **Sprint 11** | Security | JWT auth, RBAC, Rate Limiting, Audit Log, `DELETE /files/{id}` |
 | **Sprint 12** | Monitoring | Prometheus metrics, Grafana dashboard, OpenTelemetry + Jaeger tracing, structured logging (zerolog) |
 | **Sprint 13** | Performance | Multipart/chunked upload, pause/resume, file deduplication, benchmarks, load tests |

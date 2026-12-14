@@ -35,4 +35,5 @@ type File struct {
 	DeletedAt    *time.Time `bun:"deleted_at,soft_delete" json:"-"`
 	ThumbnailKey string `bun:"thumbnail_key" json:"thumbnail_key,omitempty"`
 	OcrText      string `bun:"ocr_text"      json:"ocr_text,omitempty"`
+	PreviewKey   string `bun:"preview_key"   json:"preview_key,omitempty"`
 }

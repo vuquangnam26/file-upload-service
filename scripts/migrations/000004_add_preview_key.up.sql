@@ -1,0 +1,1 @@
+ALTER TABLE files ADD COLUMN preview_key VARCHAR(500);

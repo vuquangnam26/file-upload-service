@@ -6,7 +6,9 @@ import (
 	"errors"
 	"file-upload-service/bootstrap"
 	"file-upload-service/internal/health"
+	"file-upload-service/internal/notification"
 	"file-upload-service/internal/ocr"
+	"file-upload-service/internal/preview"
 	"file-upload-service/internal/queue"
 	"file-upload-service/internal/repository"
 	"file-upload-service/internal/scanner"
@@ -115,9 +117,72 @@ func main() {
 	defer ocrConsumer.Close()
 	go ocrConsumer.Start(consumerCtx)
 
+	// --- Initialize Preview Worker ---
+	previewGen := preview.NewGenerator(preview.Config{
+		MaxWidth:  app.Env.PreviewMaxWidth,
+		MaxHeight: app.Env.PreviewMaxHeight,
+		Timeout:   time.Duration(app.Env.PreviewTimeoutSeconds) * time.Second,
+		FFmpeg:    app.Env.PreviewFFmpegPath,
+		Pdftoppm:  app.Env.PreviewPdftoppmPath,
+	})
+	previewWorker := worker.NewPreviewWorker(
+		fileStorage, fileRepo, previewGen, kafkaProducer,
+		app.Env.KafkaTopicPreviewDone,
+	)
+	previewConsumer, err := queue.NewKafkaConsumer(
+		app.Env.KafkaBrokers,
+		app.Env.KafkaGroupPreview,
+		[]string{app.Env.KafkaTopicFileUploaded},
+		previewWorker.ProcessEvent,
+	)
+	if err != nil {
+		log.Fatalf("failed to create preview consumer: %v", err)
+	}
+	defer previewConsumer.Close()
+	go previewConsumer.Start(consumerCtx)
+
+	// --- Initialize Notification Worker (WebSocket + SMTP) ---
+	wsHub := notification.NewWSHub()
+	emailNotifier := notification.NewEmailNotifier(notification.EmailConfig{
+		Host:      app.Env.SMTPHost,
+		Port:      app.Env.SMTPPort,
+		Username:  app.Env.SMTPUsername,
+		Password:  app.Env.SMTPPassword,
+		From:      app.Env.SMTPFrom,
+		DefaultTo: app.Env.SMTPDefaultTo,
+	})
+	multiNotifier := notification.NewMultiNotifier(wsHub, emailNotifier)
+	notifWorker := worker.NewNotificationWorker(
+		fileRepo,
+		multiNotifier,
+		worker.NotificationTopics{
+			FileScanned:   app.Env.KafkaTopicFileScanned,
+			ThumbnailDone: app.Env.KafkaTopicThumbnailDone,
+			OCRDone:       app.Env.KafkaTopicOCRDone,
+			PreviewDone:   app.Env.KafkaTopicPreviewDone,
+		},
+	)
+	notifConsumer, err := queue.NewKafkaConsumer(
+		app.Env.KafkaBrokers,
+		app.Env.KafkaGroupNotification,
+		[]string{
+			app.Env.KafkaTopicFileScanned,
+			app.Env.KafkaTopicThumbnailDone,
+			app.Env.KafkaTopicOCRDone,
+			app.Env.KafkaTopicPreviewDone,
+		},
+		notifWorker.ProcessEvent,
+	)
+	if err != nil {
+		log.Fatalf("failed to create notification consumer: %v", err)
+	}
+	defer notifConsumer.Close()
+	go notifConsumer.Start(consumerCtx)
+
 	// Register routes
 	fileHandler := handler.NewFileHandler(fileSvc)
 	fileHandler.RegisterRouters(mux)
+	mux.HandleFunc("GET /ws", wsHub.ServeWS)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		report := health.Run(checkers)
 		status := http.StatusOK

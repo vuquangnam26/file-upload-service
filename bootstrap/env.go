@@ -52,6 +52,25 @@ type Env struct {
 	OCRServerEndpoint string `mapstructure:"OCR_SERVER_ENDPOINT"`
 	KafkaGroupOCR     string `mapstructure:"KAFKA_GROUP_OCR"`
 	KafkaTopicOCRDone string `mapstructure:"KAFKA_TOPIC_OCR_DONE"`
+
+	// Preview Worker
+	KafkaGroupPreview      string `mapstructure:"KAFKA_GROUP_PREVIEW"`
+	KafkaTopicPreviewDone  string `mapstructure:"KAFKA_TOPIC_PREVIEW_DONE"`
+	PreviewMaxWidth        int    `mapstructure:"PREVIEW_MAX_WIDTH"`
+	PreviewMaxHeight       int    `mapstructure:"PREVIEW_MAX_HEIGHT"`
+	PreviewTimeoutSeconds  int    `mapstructure:"PREVIEW_TIMEOUT_SECONDS"`
+	PreviewFFmpegPath      string `mapstructure:"PREVIEW_FFMPEG_PATH"`
+	PreviewPdftoppmPath    string `mapstructure:"PREVIEW_PDFTOPPM_PATH"`
+	PreviewLibreOfficePath string `mapstructure:"PREVIEW_LIBREOFFICE_PATH"`
+
+	// Notification Worker (SMTP + WebSocket)
+	KafkaGroupNotification string `mapstructure:"KAFKA_GROUP_NOTIFICATION"`
+	SMTPHost               string `mapstructure:"SMTP_HOST"`
+	SMTPPort               string `mapstructure:"SMTP_PORT"`
+	SMTPUsername           string `mapstructure:"SMTP_USERNAME"`
+	SMTPPassword           string `mapstructure:"SMTP_PASSWORD"`
+	SMTPFrom               string `mapstructure:"SMTP_FROM"`
+	SMTPDefaultTo          string `mapstructure:"SMTP_DEFAULT_TO"`
 }
 
 func NewEnv() *Env {
@@ -82,6 +101,21 @@ func NewEnv() *Env {
 	viper.SetDefault("OCR_SERVER_ENDPOINT", "http://localhost:8082")
 	viper.SetDefault("KAFKA_GROUP_OCR", "ocr-worker")
 	viper.SetDefault("KAFKA_TOPIC_OCR_DONE", "file.ocr.done")
+	viper.SetDefault("KAFKA_GROUP_PREVIEW", "preview-worker")
+	viper.SetDefault("KAFKA_TOPIC_PREVIEW_DONE", "file.preview.done")
+	viper.SetDefault("PREVIEW_MAX_WIDTH", 1280)
+	viper.SetDefault("PREVIEW_MAX_HEIGHT", 720)
+	viper.SetDefault("PREVIEW_TIMEOUT_SECONDS", 120)
+	viper.SetDefault("PREVIEW_FFMPEG_PATH", "ffmpeg")
+	viper.SetDefault("PREVIEW_PDFTOPPM_PATH", "pdftoppm")
+	viper.SetDefault("PREVIEW_LIBREOFFICE_PATH", "soffice")
+	viper.SetDefault("KAFKA_GROUP_NOTIFICATION", "notification-worker")
+	viper.SetDefault("SMTP_HOST", "localhost")
+	viper.SetDefault("SMTP_PORT", "1025")
+	viper.SetDefault("SMTP_USERNAME", "")
+	viper.SetDefault("SMTP_PASSWORD", "")
+	viper.SetDefault("SMTP_FROM", "noreply@file-upload.local")
+	viper.SetDefault("SMTP_DEFAULT_TO", "dev@file-upload.local")
 	// 4. Read .env file if available (does not crash if missing, supports Docker/K8s deployment)
 	if err := viper.ReadInConfig(); err != nil {
 		log.Printf("[INFO] No .env file found, using system environment variables: %v", err)

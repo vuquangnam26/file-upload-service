@@ -87,3 +87,16 @@ func (r *postgresFileRepository) UpdateOCRText(ctx context.Context, id uuid.UUID
 	}
 	return nil
 }
+
+func (r *postgresFileRepository) UpdatePreviewKey(ctx context.Context, id uuid.UUID, previewKey string) error {
+	_, err := r.db.NewUpdate().
+		TableExpr("files").
+		Set("preview_key = ?", previewKey).
+		Set("updated_at = ?", time.Now()).
+		Where("id = ?", id).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("repository.UpdatePreviewKey: %w", err)
+	}
+	return nil
+}
