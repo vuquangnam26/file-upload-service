@@ -69,8 +69,12 @@ type Env struct {
 	SMTPPort               string `mapstructure:"SMTP_PORT"`
 	SMTPUsername           string `mapstructure:"SMTP_USERNAME"`
 	SMTPPassword           string `mapstructure:"SMTP_PASSWORD"`
-	SMTPFrom               string `mapstructure:"SMTP_FROM"`
-	SMTPDefaultTo          string `mapstructure:"SMTP_DEFAULT_TO"`
+	SMTPFrom               string  `mapstructure:"SMTP_FROM"`
+	SMTPDefaultTo          string  `mapstructure:"SMTP_DEFAULT_TO"`
+
+	// Rate Limiting
+	RateLimitRPS   float64 `mapstructure:"RATE_LIMIT_RPS"`
+	RateLimitBurst int     `mapstructure:"RATE_LIMIT_BURST"`
 }
 
 func NewEnv() *Env {
@@ -116,6 +120,12 @@ func NewEnv() *Env {
 	viper.SetDefault("SMTP_PASSWORD", "")
 	viper.SetDefault("SMTP_FROM", "noreply@file-upload.local")
 	viper.SetDefault("SMTP_DEFAULT_TO", "dev@file-upload.local")
+	viper.SetDefault("ACCESS_TOKEN_EXPIRY_HOUR", 24)
+	viper.SetDefault("REFRESH_TOKEN_EXPIRY_HOUR", 168)
+	viper.SetDefault("ACCESS_TOKEN_SECRET", "dev-access-secret-change-in-prod")
+	viper.SetDefault("REFRESH_TOKEN_SECRET", "dev-refresh-secret-change-in-prod")
+	viper.SetDefault("RATE_LIMIT_RPS", 20.0)
+	viper.SetDefault("RATE_LIMIT_BURST", 40)
 	// 4. Read .env file if available (does not crash if missing, supports Docker/K8s deployment)
 	if err := viper.ReadInConfig(); err != nil {
 		log.Printf("[INFO] No .env file found, using system environment variables: %v", err)

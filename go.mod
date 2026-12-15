@@ -1,6 +1,6 @@
 module file-upload-service
 
-go 1.24.0
+go 1.26.0
 
 require github.com/spf13/viper v1.21.0
 
@@ -17,8 +17,10 @@ require (
 )
 
 require (
+	github.com/golang-jwt/jwt/v5 v5.4.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
 	golang.org/x/image v0.0.0-20191009234506-e7c1f5e7dbb8 // indirect
+	golang.org/x/time v0.16.0 // indirect
 )
 
 require (

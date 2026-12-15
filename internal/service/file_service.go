@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
+	"errors"
 	"file-upload-service/internal/domain"
 	"file-upload-service/internal/queue"
 	"file-upload-service/internal/repository"
@@ -22,6 +24,11 @@ import (
 
 const (
 	MaxFileSize = 100 * 1024 * 1024 // 100 MB
+)
+
+var (
+	ErrForbidden    = errors.New("access denied: insufficient permissions")
+	ErrFileNotFound = errors.New("file not found")
 )
 
 // AllowedMIMETypes lists allowed upload MIME types
@@ -46,6 +53,8 @@ type UploadResult struct {
 type FileService interface {
 	Upload(ctx context.Context, input UploadInput) (*UploadResult, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*domain.File, error)
+	GetByIDAuthorized(ctx context.Context, id uuid.UUID, actorEmail string, actorRole domain.Role) (*domain.File, error)
+	Delete(ctx context.Context, id uuid.UUID, actorEmail string, actorRole domain.Role) error
 }
 type fileService struct {
 	storage  storage.Storage
@@ -58,6 +67,61 @@ type fileService struct {
 // GetByID implements [FileService].
 func (s *fileService) GetByID(ctx context.Context, id uuid.UUID) (*domain.File, error) {
 	return s.repo.GetByID(ctx, id)
+}
+
+// GetByIDAuthorized returns file metadata only if actor is admin or owner.
+func (s *fileService) GetByIDAuthorized(ctx context.Context, id uuid.UUID, actorEmail string, actorRole domain.Role) (*domain.File, error) {
+	file, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrFileNotFound
+		}
+		return nil, err
+	}
+	if !canAccessFile(file, actorEmail, actorRole) {
+		return nil, ErrForbidden
+	}
+	return file, nil
+}
+
+// Delete removes the file object (and derived artifacts if present) from MinIO and soft-deletes DB metadata.
+func (s *fileService) Delete(ctx context.Context, id uuid.UUID, actorEmail string, actorRole domain.Role) error {
+	file, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrFileNotFound
+		}
+		return err
+	}
+	if !canAccessFile(file, actorEmail, actorRole) {
+		return ErrForbidden
+	}
+
+	if err := s.storage.Delete(ctx, file.ObjectKey); err != nil {
+		return fmt.Errorf("failed to delete object from storage: %w", err)
+	}
+	if file.ThumbnailKey != "" {
+		if err := s.storage.Delete(ctx, file.ThumbnailKey); err != nil {
+			log.Printf("[FileService] Warning: failed to delete thumbnail %s: %v", file.ThumbnailKey, err)
+		}
+	}
+	if file.PreviewKey != "" {
+		if err := s.storage.Delete(ctx, file.PreviewKey); err != nil {
+			log.Printf("[FileService] Warning: failed to delete preview %s: %v", file.PreviewKey, err)
+		}
+	}
+
+	if err := s.repo.SoftDelete(ctx, id); err != nil {
+		return fmt.Errorf("failed to soft-delete file: %w", err)
+	}
+	return nil
+}
+
+func canAccessFile(file *domain.File, actorEmail string, actorRole domain.Role) bool {
+	if actorRole == domain.RoleAdmin {
+		return true
+	}
+	return file.UploadedBy != "" && strings.EqualFold(file.UploadedBy, actorEmail)
 }
 
 // Upload implements [FileService].

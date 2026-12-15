@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"file-upload-service/bootstrap"
+	"file-upload-service/internal/auth"
 	"file-upload-service/internal/health"
 	"file-upload-service/internal/notification"
 	"file-upload-service/internal/ocr"
@@ -16,6 +17,7 @@ import (
 	"file-upload-service/internal/storage"
 	"file-upload-service/internal/thumbnail"
 	handler "file-upload-service/internal/transport/http"
+	"file-upload-service/internal/transport/http/middleware"
 	"file-upload-service/internal/worker"
 	"log"
 	"net/http"
@@ -179,10 +181,31 @@ func main() {
 	defer notifConsumer.Close()
 	go notifConsumer.Start(consumerCtx)
 
-	// Register routes
-	fileHandler := handler.NewFileHandler(fileSvc)
-	fileHandler.RegisterRouters(mux)
-	mux.HandleFunc("GET /ws", wsHub.ServeWS)
+	// Register routes & Security Middlewares (JWT + RBAC + Rate Limit + Audit)
+	userRepo := repository.NewPostgresUserRepository(bunDB)
+	auditRepo := repository.NewPostgresAuditRepository(bunDB)
+	auditSvc := service.NewAuditService(auditRepo)
+	tokenMgr := auth.NewJWTManager(
+		app.Env.AccessTokenSecret,
+		app.Env.RefreshTokenSecret,
+		time.Duration(app.Env.AccessTokenExpiryHour)*time.Hour,
+		time.Duration(app.Env.RefreshTokenExpiryHour)*time.Hour,
+	)
+	authSvc := service.NewAuthService(userRepo, tokenMgr)
+	authWrap := func(next http.Handler) http.Handler {
+		return middleware.RequireAuth(tokenMgr, next)
+	}
+
+	authHandler := handler.NewAuthHandler(authSvc, auditSvc)
+	authHandler.RegisterRoutes(mux)
+
+	fileHandler := handler.NewFileHandler(fileSvc, auditSvc)
+	fileHandler.RegisterRouters(mux, authWrap)
+
+	auditHandler := handler.NewAuditHandler(auditSvc)
+	auditHandler.RegisterRoutes(mux, authWrap)
+
+	mux.Handle("GET /ws", authWrap(http.HandlerFunc(wsHub.ServeWS)))
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		report := health.Run(checkers)
 		status := http.StatusOK
@@ -194,10 +217,12 @@ func main() {
 		json.NewEncoder(w).Encode(report)
 	})
 
+	rateLimiter := middleware.NewRateLimiter(app.Env.RateLimitRPS, app.Env.RateLimitBurst)
+
 	// 3. Initialize HTTP Server
 	server := &http.Server{
 		Addr:         app.Env.ServerAddress,
-		Handler:      mux,
+		Handler:      rateLimiter.Middleware(mux),
 		ReadTimeout:  15 * time.Minute, // High timeout to support large file uploads
 		WriteTimeout: 15 * time.Minute,
 		IdleTimeout:  60 * time.Second,

@@ -77,7 +77,7 @@ replacing AWS S3 → **MinIO**, AWS RDS → **PostgreSQL**, AWS SQS/SNS → **Ap
 | Pause / Resume upload | ⏳ Sprint 13 |
 | File deduplication (SHA-256) | ⏳ Sprint 13 |
 | Retention policy | ⏳ Sprint 13 |
-| Security (JWT, RBAC, Rate Limit) | ⏳ Sprint 11 |
+| Security (JWT, RBAC, Rate Limit) | ✅ |
 | Async processing (Workers via Kafka) | ⏳ Sprint 5-10 |
 
 ---
@@ -139,13 +139,17 @@ Client ──GET {presignedURL}──► MinIO (direct download)
 
 | Method | Route | Description | Sprint |
 |---|---|---|---|
-| `POST` | `/api/v1/files/upload` | Direct upload | Sprint 2 ✅ |
-| `GET` | `/api/v1/files/{id}` | Get metadata | Sprint 2 ✅ |
+| `POST` | `/api/v1/auth/register` | Register user & issue JWT | Sprint 11 ✅ |
+| `POST` | `/api/v1/auth/login` | Login & issue JWT | Sprint 11 ✅ |
+| `POST` | `/api/v1/auth/refresh` | Refresh JWT access token | Sprint 11 ✅ |
+| `POST` | `/api/v1/files/upload` | Direct upload (JWT protected) | Sprint 2 / 11 ✅ |
+| `GET` | `/api/v1/files/{id}` | Get metadata (RBAC owner/admin) | Sprint 2 / 11 ✅ |
 | `POST` | `/api/v1/files/presigned-upload` | Get presigned PUT URL | Sprint 4 ⏳ |
 | `POST` | `/api/v1/files/callback` | Confirm presigned upload | Sprint 4 ⏳ |
 | `GET` | `/api/v1/files/{id}/download` | Stream download | Sprint 3 ⏳ |
 | `GET` | `/api/v1/files/{id}/presigned-download` | Get presigned GET URL | Sprint 4 ⏳ |
-| `DELETE` | `/api/v1/files/{id}` | Delete file | Sprint 11 ⏳ |
+| `DELETE` | `/api/v1/files/{id}` | Delete file (RBAC + MinIO + SoftDelete) | Sprint 11 ✅ |
+| `GET` | `/api/v1/audit-logs` | List recent audit logs (Admin RBAC) | Sprint 11 ✅ |
 | `GET` | `/ws` | WebSocket real-time notifications | Sprint 10 ✅ |
 | `GET` | `/healthz` | Health check (PG + MinIO + Kafka) | Sprint 0 ✅ |
 
@@ -233,7 +237,7 @@ CREATE TABLE files (
 | **Sprint 8** | OCR Worker | Tesseract consumer, save extracted text to DB ✅ |
 | **Sprint 9** | Preview Worker | Image (`imaging`) / PDF (`pdftoppm`) / Video (`ffmpeg`) preview consumer, upload to MinIO ✅ |
 | **Sprint 10** | Notification Worker | SMTP email (MailHog) + `gorilla/websocket` push (`GET /ws`) ✅ |
-| **Sprint 11** | Security | JWT auth, RBAC, Rate Limiting, Audit Log, `DELETE /files/{id}` |
+| **Sprint 11** | Security | JWT auth, RBAC, Rate Limiting, Audit Log, `DELETE /files/{id}` ✅ |
 | **Sprint 12** | Monitoring | Prometheus metrics, Grafana dashboard, OpenTelemetry + Jaeger tracing, structured logging (zerolog) |
 | **Sprint 13** | Performance | Multipart/chunked upload, pause/resume, file deduplication, benchmarks, load tests |
 | **Sprint 14** | Kubernetes | k3s/kind deployment, Service, Ingress, HPA, resource limits |
